@@ -1,6 +1,6 @@
-# Dapr Test Project
+# Dapr Sidecar Playground
 
-A comprehensive test environment for Dapr (Distributed Application Runtime) featuring two microservices with mTLS-enabled sidecars, demonstrating service-to-service communication through Dapr's service invocation building block.
+A comprehensive playground for exploring Dapr (Distributed Application Runtime) featuring two microservices with mTLS-enabled sidecars, demonstrating service-to-service communication through Dapr's service invocation building block.
 
 ## 🏗️ Architecture
 
@@ -50,8 +50,8 @@ This project demonstrates a microservices architecture with:
 
 1. **Clone the repository:**
    ```bash
-   git clone <your-repo-url>
-   cd test-daprd
+   git clone https://github.com/Yamparala-Venkata-Gopi/dapr-sidecar-playground.git
+   cd dapr-sidecar-playground
    ```
 
 2. **Start the services:**
@@ -127,7 +127,7 @@ curl http://localhost:8081/trigger-a
 ## 📁 Project Structure
 
 ```
-test-daprd/
+dapr-sidecar-playground/
 ├── docker-compose.yml          # Main orchestration file
 ├── invoke_via_dapr.sh         # Test script for Dapr communication
 ├── README.md                  # This file
