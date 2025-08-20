@@ -1,0 +1,98 @@
+version: "3.9"
+services:
+  sentry:
+    image: daprio/sentry:1.13.2
+    container_name: dapr-sentry
+    command: ["/sentry", "--trust-domain", "public", "--port", "50001", "--config", "/dapr/sentry-config.yaml"]
+    user: "0:0"
+    networks:
+      - dapr-net
+    volumes:
+      - ./dapr/sentry-config.yaml:/dapr/sentry-config.yaml:ro
+      - ./dapr/credentials:/var/run/secrets/dapr.io/credentials
+
+  service-a:
+    build: ./service-a
+    container_name: service-a
+    environment:
+      - SERVICE_NAME=service-a
+      - APP_PORT=8080
+      - DAPR_HTTP_PORT=3500
+      - TARGET_APP_ID=service-b
+    ports:
+      - "8080:8080"
+      - "3500:3500"
+    networks:
+      - dapr-net
+
+  daprd-a:
+    image: daprio/daprd:1.13.2
+    container_name: daprd-a
+    user: "0:0"
+    depends_on:
+      - service-a
+      - sentry
+    network_mode: "service:service-a"
+    command: ["/daprd", "-app-id", "service-a", "-app-port", "8080", "-dapr-http-port", "3500", "-dapr-grpc-port", "50001", "-components-path", "/components", "-config", "/dapr/config.yaml", "--enable-mtls", "true", "--sentry-address", "sentry:50001"]
+    environment:
+      DAPR_LOG_LEVEL: debug
+      DAPR_TRUST_ANCHORS: |
+        -----BEGIN CERTIFICATE-----
+        MIIBYjCCAQmgAwIBAgIRAI7tA+HMjIs89Lw2RDxDAuMwCgYIKoZIzj0EAwIwETEP
+        MA0GA1UEChMGcHVibGljMB4XDTI1MDgxOTE4MjYyM1oXDTI2MDgxOTE4NDEyM1ow
+        ETEPMA0GA1UEChMGcHVibGljMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAETknz
+        jqT1kZMCzWDNGlbx3E86fJ2xZWhWRj+pYhGi3vuMLoP97hmOwWy5PhXkh+wsR0tF
+        NO3Wt6CbCznfemusNaNCMEAwDgYDVR0PAQH/BAQDAgKkMA8GA1UdEwEB/wQFMAMB
+        Af8wHQYDVR0OBBYEFDrMB01TYbtHSd8eT+Y418CWHAI5MAoGCCqGSM49BAMCA0cA
+        MEQCIDwuGjJ+1Sj/8fzBzWwf+qMBlJ59HskrZ9heQI7NglCsAiB3aIX2KNx9hzwR
+        EOgeNJz4sEqEHbuMwo4HOx2wnNg4vw==
+        -----END CERTIFICATE-----
+    volumes:
+      - ./dapr/config.yaml:/dapr/config.yaml:ro
+      - ./dapr/components:/components:ro
+      - ./dapr/credentials:/var/run/secrets/dapr.io/credentials:ro
+
+  service-b:
+    build: ./service-b
+    container_name: service-b
+    environment:
+      - SERVICE_NAME=service-b
+      - APP_PORT=8081
+      - DAPR_HTTP_PORT=3500
+      - TARGET_APP_ID=service-a
+    ports:
+      - "8081:8081"
+      - "3501:3500"
+    networks:
+      - dapr-net
+
+  daprd-b:
+    image: daprio/daprd:1.13.2
+    container_name: daprd-b
+    user: "0:0"
+    depends_on:
+      - service-b
+      - sentry
+    network_mode: "service:service-b"
+    command: ["/daprd", "-app-id", "service-b", "-app-port", "8081", "-dapr-http-port", "3500", "-dapr-grpc-port", "50001", "-components-path", "/components", "-config", "/dapr/config.yaml", "--enable-mtls", "true", "--sentry-address", "sentry:50001"]
+    environment:
+      DAPR_LOG_LEVEL: debug
+      DAPR_TRUST_ANCHORS: |
+        -----BEGIN CERTIFICATE-----
+        MIIBYjCCAQmgAwIBAgIRAI7tA+HMjIs89Lw2RDxDAuMwCgYIKoZIzj0EAwIwETEP
+        MA0GA1UEChMGcHVibGljMB4XDTI1MDgxOTE4MjYyM1oXDTI2MDgxOTE4NDEyM1ow
+        ETEPMA0GA1UEChMGcHVibGljMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAETknz
+        jqT1kZMCzWDNGlbx3E86fJ2xZWhWRj+pYhGi3vuMLoP97hmOwWy5PhXkh+wsR0tF
+        NO3Wt6CbCznfemusNaNCMEAwDgYDVR0PAQH/BAQDAgKkMA8GA1UdEwEB/wQFMAMB
+        Af8wHQYDVR0OBBYEFDrMB01TYbtHSd8eT+Y418CWHAI5MAoGCCqGSM49BAMCA0cA
+        MEQCIDwuGjJ+1Sj/8fzBzWwf+qMBlJ59HskrZ9heQI7NglCsAiB3aIX2KNx9hzwR
+        EOgeNJz4sEqEHbuMwo4HOx2wnNg4vw==
+        -----END CERTIFICATE-----
+    volumes:
+      - ./dapr/config.yaml:/dapr/config.yaml:ro
+      - ./dapr/components:/components:ro
+      - ./dapr/credentials:/var/run/secrets/dapr.io/credentials:ro
+
+networks:
+  dapr-net:
+    driver: bridge 

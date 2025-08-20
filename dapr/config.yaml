@@ -1,0 +1,11 @@
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: default
+spec:
+  tracing:
+    samplingRate: "0"
+  mtls:
+    enabled: true
+  nameResolution:
+    component: "mdns" 
